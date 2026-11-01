@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { SITE_NAME, SITE_URL, buildWebSiteSchema } from '@/lib/seo';
 import { getAllSpecialties } from '@/services/specialties';
+import { getCountiesByState } from '@/services/counties';
 import { prisma } from '@/lib/prisma';
 import SiteHeader from '@/components/SiteHeader';
 import SpecialtyGrid from '@/components/SpecialtyGrid';
@@ -23,7 +24,7 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const [specialties, topCities, providerCount, cityCount] = await Promise.all([
+  const [specialties, topCities, providerCount, cityCount, counties] = await Promise.all([
     getAllSpecialties(),
     // Top 30 CA cities by provider count — used in the specialty city-picker and city grid
     prisma.city.findMany({
@@ -34,7 +35,10 @@ export default async function HomePage() {
     }),
     prisma.provider.count(),
     prisma.city.count({ where: { state: 'CA', providerCount: { gt: 0 } } }),
+    getCountiesByState('CA'),
   ]);
+
+  const topCounties = counties.slice(0, 10);
 
   const jsonLd = buildWebSiteSchema();
 
@@ -157,11 +161,47 @@ export default async function HomePage() {
                 Click a specialty, then pick a city to see matching providers
               </p>
             </div>
-            <SpecialtyGrid specialties={specialties} cities={topCities} />
+            <SpecialtyGrid specialties={specialties} cities={topCities} counties={counties} />
           </div>
         </section>
 
         <RecentlyViewed />
+
+        {/* Top counties */}
+        <section className="bg-gray-50 py-16">
+          <div className="mx-auto max-w-6xl px-6">
+            <div className="mb-8 flex items-end justify-between">
+              <div>
+                <h2 className="text-2xl font-bold text-gray-900">Browse by County</h2>
+                <p className="mt-1 text-sm text-gray-500">
+                  Top {topCounties.length} counties by provider count
+                </p>
+              </div>
+              <Link
+                href="/ca/county"
+                className="text-sm font-semibold text-brand-600 hover:text-brand-700"
+              >
+                View all {counties.length} counties →
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+              {topCounties.map((county) => (
+                <Link
+                  key={county.slug}
+                  href={`/ca/county/${county.slug}`}
+                  className="group flex flex-col rounded-xl border border-gray-100 bg-white px-4 py-3 transition-all hover:border-brand-200 hover:bg-brand-50 hover:shadow-sm"
+                >
+                  <span className="text-sm font-semibold text-gray-800 transition-colors group-hover:text-brand-700">
+                    {county.county}
+                  </span>
+                  <span className="mt-0.5 text-xs text-gray-400">
+                    {county.providerCount.toLocaleString()} providers
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
 
         {/* Top cities */}
         <section className="bg-white py-16">

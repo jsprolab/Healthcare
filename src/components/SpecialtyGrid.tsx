@@ -73,9 +73,16 @@ export interface CityItem {
   providerCount: number;
 }
 
+export interface CountyItem {
+  slug: string;
+  county: string;
+  providerCount: number;
+}
+
 interface Props {
   specialties: SpecialtyItem[];
   cities: CityItem[];
+  counties: CountyItem[];
 }
 
 // Truncate to first sentence, max 90 chars
@@ -175,11 +182,16 @@ function SpecialtyCard({
   );
 }
 
-export default function SpecialtyGrid({ specialties, cities }: Props) {
+export default function SpecialtyGrid({ specialties, cities: defaultCities, counties }: Props) {
   const [activeSlug, setActiveSlug] = useState<string | null>(null);
   const [cityCounts, setCityCounts] = useState<Record<string, number>>({});
   const [countsLoading, setCountsLoading] = useState(false);
+  const [selectedCounty, setSelectedCounty] = useState<string>('');
+  const [countyCities, setCountyCities] = useState<CityItem[] | null>(null);
+  const [countyCitiesLoading, setCountyCitiesLoading] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
+
+  const cities = selectedCounty ? (countyCities ?? []) : defaultCities;
 
   const activeIndex = specialties.findIndex((s) => s.slug === activeSlug);
   const activeSpecialty = activeIndex >= 0 ? specialties[activeIndex] : null;
@@ -188,9 +200,25 @@ export default function SpecialtyGrid({ specialties, cities }: Props) {
     setActiveSlug((prev) => (prev === slug ? null : slug));
   }
 
-  // Fetch per-specialty city counts whenever the selected specialty changes
+  // Fetch cities for the selected county filter
   useEffect(() => {
-    if (!activeSlug) return;
+    if (!selectedCounty) {
+      setCountyCities(null);
+      return;
+    }
+    setCountyCitiesLoading(true);
+    fetch(`/api/cities-by-county?county=${selectedCounty}`)
+      .then((r) => r.json())
+      .then((data: { cities: CityItem[] }) => {
+        setCountyCities(data.cities ?? []);
+        setCountyCitiesLoading(false);
+      })
+      .catch(() => setCountyCitiesLoading(false));
+  }, [selectedCounty]);
+
+  // Fetch per-specialty city counts whenever the selected specialty or city list changes
+  useEffect(() => {
+    if (!activeSlug || cities.length === 0) return;
     const citySlugs = cities.map((c) => c.slug).join(',');
     setCountsLoading(true);
     fetch(`/api/specialty-cities?specialty=${activeSlug}&cities=${citySlugs}`)
@@ -213,6 +241,25 @@ export default function SpecialtyGrid({ specialties, cities }: Props) {
 
   return (
     <div>
+      <div className="mb-5 flex items-center gap-2">
+        <label htmlFor="specialty-county-filter" className="text-sm font-medium text-gray-600">
+          Filter cities by county:
+        </label>
+        <select
+          id="specialty-county-filter"
+          value={selectedCounty}
+          onChange={(e) => setSelectedCounty(e.target.value)}
+          className="rounded-lg border border-gray-200 bg-white py-1.5 pl-3 pr-8 text-sm text-gray-800 shadow-sm focus:border-brand-400 focus:outline-none focus:ring-1 focus:ring-brand-400"
+        >
+          <option value="">All California</option>
+          {counties.map((county) => (
+            <option key={county.slug} value={county.slug}>
+              {county.county}
+            </option>
+          ))}
+        </select>
+      </div>
+
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {specialties.map((specialty, i) => (
           <SpecialtyCard
@@ -256,35 +303,53 @@ export default function SpecialtyGrid({ specialties, cities }: Props) {
           </div>
 
           <p className="mb-4 text-sm text-gray-500">
-            Select a California city to browse{' '}
-            <span className="font-medium text-gray-700">{activeSpecialty.name}</span> providers
+            Select a{' '}
+            {selectedCounty ? (
+              <span className="font-medium text-gray-700">
+                {counties.find((c) => c.slug === selectedCounty)?.county}
+              </span>
+            ) : (
+              'California'
+            )}{' '}
+            city to browse <span className="font-medium text-gray-700">{activeSpecialty.name}</span>{' '}
+            providers
           </p>
 
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-            {cities.map((city) => {
-              const count = cityCounts[city.slug];
-              return (
-                <Link
-                  key={city.slug}
-                  href={`/ca/${city.slug}/${activeSpecialty.slug}`}
-                  className="group flex flex-col rounded-xl border border-white/80 bg-white px-4 py-3 shadow-sm transition-all hover:border-brand-300 hover:shadow-md"
-                >
-                  <span className="text-sm font-semibold text-gray-800 transition-colors group-hover:text-brand-700">
-                    {city.name}
-                  </span>
-                  <span className="mt-0.5 text-xs text-gray-400">
-                    {countsLoading ? (
-                      <span className="inline-block h-3 w-12 animate-pulse rounded bg-gray-200" />
-                    ) : count != null ? (
-                      `${count.toLocaleString()} providers`
-                    ) : (
-                      'No providers'
-                    )}
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
+          {selectedCounty && countyCitiesLoading ? (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+              {Array.from({ length: 10 }, (_, i) => (
+                <div key={i} className="h-16 animate-pulse rounded-xl bg-white/60" />
+              ))}
+            </div>
+          ) : cities.length === 0 ? (
+            <p className="text-sm text-gray-500">No cities with listed providers in this county.</p>
+          ) : (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+              {cities.map((city) => {
+                const count = cityCounts[city.slug];
+                return (
+                  <Link
+                    key={city.slug}
+                    href={`/ca/${city.slug}/${activeSpecialty.slug}`}
+                    className="group flex flex-col rounded-xl border border-white/80 bg-white px-4 py-3 shadow-sm transition-all hover:border-brand-300 hover:shadow-md"
+                  >
+                    <span className="text-sm font-semibold text-gray-800 transition-colors group-hover:text-brand-700">
+                      {city.name}
+                    </span>
+                    <span className="mt-0.5 text-xs text-gray-400">
+                      {countsLoading ? (
+                        <span className="inline-block h-3 w-12 animate-pulse rounded bg-gray-200" />
+                      ) : count != null ? (
+                        `${count.toLocaleString()} providers`
+                      ) : (
+                        'No providers'
+                      )}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
     </div>
