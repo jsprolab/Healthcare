@@ -107,20 +107,25 @@ function SpecialtyCard({
 
   return (
     <div
+      role="button"
+      tabIndex={0}
+      aria-expanded={isActive}
+      onClick={onToggle}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onToggle();
+        }
+      }}
       className={[
-        'group flex h-full min-h-[216px] cursor-pointer flex-col rounded-xl border shadow-sm transition-all',
+        'group flex h-full min-h-[216px] cursor-pointer flex-col rounded-xl border shadow-sm outline-none transition-all',
         isActive
           ? `ring-1 ${activeRing}`
-          : 'border-gray-100 bg-white hover:border-brand-200 hover:bg-brand-50 hover:shadow-md',
+          : 'border-gray-100 bg-white hover:border-brand-200 hover:bg-brand-50 hover:shadow-md focus-visible:border-brand-300 focus-visible:ring-2 focus-visible:ring-brand-300',
       ].join(' ')}
     >
-      {/* Main clickable row */}
-      <button
-        type="button"
-        aria-expanded={isActive}
-        onClick={onToggle}
-        className="flex items-center gap-3 p-4 text-left"
-      >
+      {/* Header row */}
+      <div className="flex items-center gap-3 p-4 text-left">
         <div
           className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg ${iconColor}`}
         >
@@ -157,13 +162,20 @@ function SpecialtyCard({
             clipRule="evenodd"
           />
         </svg>
-      </button>
+      </div>
 
       {/* Description area */}
       {desc && (
-        <div className="flex-1 border-t border-gray-100/80 px-4 pb-3 pt-2">
+        <div className="flex-1 border-t border-gray-100/80 px-4 pb-1 pt-2">
           <p className="text-xs leading-relaxed text-gray-500">{desc}</p>
         </div>
+      )}
+
+      {/* Click hint */}
+      {!isActive && (
+        <p className="px-4 pb-3 text-xs font-medium text-brand-600 group-hover:text-brand-700">
+          Click to see providers →
+        </p>
       )}
     </div>
   );
