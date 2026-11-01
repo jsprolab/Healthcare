@@ -96,11 +96,15 @@ function SpecialtyCard({
   index,
   isActive,
   onToggle,
+  displayCount,
+  countLoading,
 }: {
   specialty: SpecialtyItem;
   index: number;
   isActive: boolean;
   onToggle: () => void;
+  displayCount: number;
+  countLoading: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
   const iconColor = ICON_COLORS[index % ICON_COLORS.length];
@@ -144,7 +148,11 @@ function SpecialtyCard({
             {specialty.name}
           </span>
           <span className="text-xs text-gray-400">
-            {specialty.providerCount.toLocaleString()} providers
+            {countLoading ? (
+              <span className="inline-block h-3 w-16 animate-pulse rounded bg-gray-200" />
+            ) : (
+              `${displayCount.toLocaleString()} providers`
+            )}
           </span>
         </div>
         <svg
@@ -189,6 +197,9 @@ export default function SpecialtyGrid({ specialties, cities: defaultCities, coun
   const [selectedCounty, setSelectedCounty] = useState<string>('');
   const [countyCities, setCountyCities] = useState<CityItem[] | null>(null);
   const [countyCitiesLoading, setCountyCitiesLoading] = useState(false);
+  const [countySpecialtyCounts, setCountySpecialtyCounts] = useState<Record<string, number> | null>(
+    null
+  );
   const panelRef = useRef<HTMLDivElement>(null);
 
   const cities = selectedCounty ? (countyCities ?? []) : defaultCities;
@@ -200,17 +211,19 @@ export default function SpecialtyGrid({ specialties, cities: defaultCities, coun
     setActiveSlug((prev) => (prev === slug ? null : slug));
   }
 
-  // Fetch cities for the selected county filter
+  // Fetch cities + per-specialty counts for the selected county filter
   useEffect(() => {
     if (!selectedCounty) {
       setCountyCities(null);
+      setCountySpecialtyCounts(null);
       return;
     }
     setCountyCitiesLoading(true);
     fetch(`/api/cities-by-county?county=${selectedCounty}`)
       .then((r) => r.json())
-      .then((data: { cities: CityItem[] }) => {
+      .then((data: { cities: CityItem[]; specialtyCounts: Record<string, number> }) => {
         setCountyCities(data.cities ?? []);
+        setCountySpecialtyCounts(data.specialtyCounts ?? {});
         setCountyCitiesLoading(false);
       })
       .catch(() => setCountyCitiesLoading(false));
@@ -268,6 +281,12 @@ export default function SpecialtyGrid({ specialties, cities: defaultCities, coun
             index={i}
             isActive={activeSlug === specialty.slug}
             onToggle={() => handleToggle(specialty.slug)}
+            countLoading={!!selectedCounty && countyCitiesLoading}
+            displayCount={
+              selectedCounty
+                ? (countySpecialtyCounts?.[specialty.slug] ?? 0)
+                : specialty.providerCount
+            }
           />
         ))}
       </div>

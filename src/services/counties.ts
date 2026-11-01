@@ -44,3 +44,38 @@ export async function getCitiesByCounty(county: string, state: string) {
     orderBy: { providerCount: 'desc' },
   });
 }
+
+// Per-specialty provider counts scoped to a single county, keyed by specialty slug.
+export async function getSpecialtyCountsByCounty(
+  county: string,
+  state: string
+): Promise<Record<string, number>> {
+  const cities = await prisma.city.findMany({
+    where: { county, state: state.toUpperCase() },
+    select: { id: true },
+  });
+  const cityIds = cities.map((c) => c.id);
+  if (cityIds.length === 0) return {};
+
+  const counts = await prisma.provider.groupBy({
+    by: ['specialtyId'],
+    where: { cityId: { in: cityIds }, specialtyId: { not: null } },
+    _count: { _all: true },
+  });
+
+  const specialtyIds = counts.map((c) => c.specialtyId).filter((id): id is string => id !== null);
+  const specialties = await prisma.specialty.findMany({
+    where: { id: { in: specialtyIds } },
+    select: { id: true, slug: true },
+  });
+  const idToSlug = new Map(specialties.map((s) => [s.id, s.slug]));
+
+  const result: Record<string, number> = {};
+  for (const c of counts) {
+    if (c.specialtyId) {
+      const slug = idToSlug.get(c.specialtyId);
+      if (slug) result[slug] = c._count._all;
+    }
+  }
+  return result;
+}
