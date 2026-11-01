@@ -85,12 +85,6 @@ interface Props {
   counties: CountyItem[];
 }
 
-// Truncate to first sentence, max 90 chars
-function shortDesc(text: string): string {
-  const first = text.split(/(?<=[.!?])\s/)[0] ?? text;
-  return first.length > 90 ? first.slice(0, 88) + '…' : first;
-}
-
 function SpecialtyCard({
   specialty,
   index,
@@ -106,18 +100,15 @@ function SpecialtyCard({
   displayCount: number;
   countLoading: boolean;
 }) {
-  const [expanded, setExpanded] = useState(false);
   const iconColor = ICON_COLORS[index % ICON_COLORS.length];
   const activeRing = ACTIVE_RING_COLORS[index % ACTIVE_RING_COLORS.length];
 
   const desc = specialty.description ?? null;
-  const short = desc ? shortDesc(desc) : null;
-  const hasMore = desc && short && desc !== short && !desc.endsWith(short.replace('…', ''));
 
   return (
     <div
       className={[
-        'group flex cursor-pointer flex-col rounded-xl border shadow-sm transition-all',
+        'group flex h-full min-h-[216px] cursor-pointer flex-col rounded-xl border shadow-sm transition-all',
         isActive
           ? `ring-1 ${activeRing}`
           : 'border-gray-100 bg-white hover:border-brand-200 hover:bg-brand-50 hover:shadow-md',
@@ -170,20 +161,8 @@ function SpecialtyCard({
 
       {/* Description area */}
       {desc && (
-        <div className="border-t border-gray-100/80 px-4 pb-3 pt-2">
-          <p className="text-xs leading-relaxed text-gray-500">{expanded ? desc : short}</p>
-          {hasMore && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setExpanded((v) => !v);
-              }}
-              className="mt-1 text-xs font-medium text-brand-600 hover:text-brand-700"
-            >
-              {expanded ? 'Show less ↑' : 'Show more ↓'}
-            </button>
-          )}
+        <div className="flex-1 border-t border-gray-100/80 px-4 pb-3 pt-2">
+          <p className="text-xs leading-relaxed text-gray-500">{desc}</p>
         </div>
       )}
     </div>
