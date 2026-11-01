@@ -123,7 +123,15 @@ export default async function CaliforniaPage({ searchParams }: Props) {
                 ? 'No cities found'
                 : `Showing ${skip + 1}–${Math.min(skip + PAGE_SIZE, total)} of ${total.toLocaleString()} cities`}
             </p>
-            <CitySearchInput defaultValue={search ?? ''} total={total} />
+            <div className="flex items-center gap-3">
+              <Link
+                href="/ca/county"
+                className="whitespace-nowrap text-sm font-medium text-brand-600 hover:text-brand-700"
+              >
+                Browse by county →
+              </Link>
+              <CitySearchInput defaultValue={search ?? ''} total={total} />
+            </div>
           </div>
 
           {/* City grid */}

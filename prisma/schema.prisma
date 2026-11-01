@@ -33,11 +33,15 @@ model City {
   slug          String     @unique
   // Denormalized count — updated via application logic when providers are added/removed
   providerCount Int        @default(0) @map("provider_count")
+  // Derived from the Census ZCTA-to-county crosswalk via the dominant county among
+  // this city's providers' ZIP codes — see migration add_county_to_city.
+  county        String?    @db.VarChar(50)
   providers     Provider[]
 
   // City search: filter by state, search by name+state
   @@index([state])
   @@index([name, state])
+  @@index([county, state])
   @@map("cities")
 }
 
