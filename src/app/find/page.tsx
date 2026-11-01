@@ -22,7 +22,7 @@ const STEPS: Record<string, Step> = {
       { label: 'Skin, hair or nails', icon: '🩹', next: 'skin' },
       { label: 'Bones, joints or muscles', icon: '🦴', next: 'bones' },
       { label: 'Eyes or vision', icon: '👁️', specialties: ['Ophthalmology'] },
-      { label: 'Ear, nose or throat', icon: '👂', specialties: ['Otolaryngology'] },
+      { label: 'Ear, nose or throat', icon: '👂', specialties: ['Internal Medicine'] },
       { label: 'Digestive issues', icon: '🫁', next: 'digestive' },
       { label: "Women's health", icon: '🌸', next: 'womens' },
       { label: "Children's health", icon: '👶', specialties: ['Pediatrics'] },
@@ -45,7 +45,7 @@ const STEPS: Record<string, Step> = {
         icon: '📊',
         specialties: ['Cardiology', 'Internal Medicine'],
       },
-      { label: 'Vascular issues (veins/arteries)', icon: '🩸', specialties: ['Vascular Surgery'] },
+      { label: 'Vascular issues (veins/arteries)', icon: '🩸', specialties: ['Cardiology'] },
       { label: 'General heart health', icon: '❤️', specialties: ['Cardiology'] },
     ],
   },
@@ -53,14 +53,14 @@ const STEPS: Record<string, Step> = {
     id: 'mental',
     question: 'What kind of support are you looking for?',
     options: [
-      { label: 'Therapy / talk therapy', icon: '🗣️', specialties: ['Psychology'] },
+      { label: 'Therapy / talk therapy', icon: '🗣️', specialties: ['Psychiatry'] },
       { label: 'Medication management', icon: '💊', specialties: ['Psychiatry'] },
       {
         label: 'Addiction or substance use',
         icon: '🔄',
-        specialties: ['Psychiatry', 'Psychology'],
+        specialties: ['Psychiatry'],
       },
-      { label: "Children's mental health", icon: '👧', specialties: ['Psychiatry', 'Psychology'] },
+      { label: "Children's mental health", icon: '👧', specialties: ['Psychiatry', 'Pediatrics'] },
     ],
   },
   skin: {
@@ -76,14 +76,18 @@ const STEPS: Record<string, Step> = {
     id: 'bones',
     question: 'What type of issue?',
     options: [
-      { label: 'Joint replacement or surgery', icon: '🦿', specialties: ['Orthopedics'] },
+      { label: 'Joint replacement or surgery', icon: '🦿', specialties: ['Orthopedic Surgery'] },
       {
         label: 'Arthritis or chronic joint pain',
         icon: '🤕',
-        specialties: ['Rheumatology', 'Orthopedics'],
+        specialties: ['Orthopedic Surgery', 'Internal Medicine'],
       },
-      { label: 'Sports injury', icon: '⚽', specialties: ['Orthopedics'] },
-      { label: 'Back or spine pain', icon: '🦴', specialties: ['Orthopedics', 'Neurology'] },
+      { label: 'Sports injury', icon: '⚽', specialties: ['Orthopedic Surgery'] },
+      {
+        label: 'Back or spine pain',
+        icon: '🦴',
+        specialties: ['Orthopedic Surgery', 'Neurology'],
+      },
     ],
   },
   digestive: {
@@ -121,46 +125,18 @@ const STEPS: Record<string, Step> = {
     question: 'Pick the area closest to your concern',
     options: [
       { label: 'Hormones or thyroid', icon: '🦋', specialties: ['Endocrinology'] },
-      { label: 'Kidneys or urinary tract', icon: '💧', specialties: ['Nephrology', 'Urology'] },
+      { label: 'Kidneys or urinary tract', icon: '💧', specialties: ['Nephrology'] },
       { label: 'Lungs or breathing', icon: '🫁', specialties: ['Pulmonology'] },
       { label: 'Nervous system / headaches', icon: '🧬', specialties: ['Neurology'] },
-      { label: 'Blood disorders', icon: '🩸', specialties: ['Hematology'] },
+      { label: 'Blood disorders', icon: '🩸', specialties: ['Oncology'] },
       {
         label: 'Immune system or allergies',
         icon: '🤧',
-        specialties: ['Allergy & Immunology', 'Rheumatology'],
+        specialties: ['Internal Medicine'],
       },
-      { label: 'Surgery referral', icon: '🏥', specialties: ['General Surgery'] },
+      { label: 'Surgery referral', icon: '🏥', specialties: ['Internal Medicine'] },
     ],
   },
-};
-
-// ─── Specialty slug map ───────────────────────────────────────────────────────
-
-const SPECIALTY_SLUGS: Record<string, string> = {
-  Cardiology: 'cardiology',
-  'Internal Medicine': 'internal-medicine',
-  'Family Medicine': 'family-medicine',
-  Psychiatry: 'psychiatry',
-  Psychology: 'psychology',
-  Dermatology: 'dermatology',
-  Orthopedics: 'orthopedics',
-  Rheumatology: 'rheumatology',
-  Oncology: 'oncology',
-  Pediatrics: 'pediatrics',
-  'Obstetrics & Gynecology': 'obstetrics-gynecology',
-  Gastroenterology: 'gastroenterology',
-  Neurology: 'neurology',
-  Ophthalmology: 'ophthalmology',
-  Otolaryngology: 'otolaryngology',
-  Endocrinology: 'endocrinology',
-  Nephrology: 'nephrology',
-  Urology: 'urology',
-  Pulmonology: 'pulmonology',
-  Hematology: 'hematology',
-  'Allergy & Immunology': 'allergy-immunology',
-  'Vascular Surgery': 'vascular-surgery',
-  'General Surgery': 'general-surgery',
 };
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -255,39 +231,23 @@ export default function FindPage() {
               </div>
 
               <div className="space-y-3">
-                {result.map((name) => {
-                  const slug = SPECIALTY_SLUGS[name];
-                  return (
-                    <div
-                      key={name}
-                      className="flex items-center justify-between rounded-xl border border-gray-100 bg-gray-50 px-4 py-3"
-                    >
-                      <div>
-                        <p className="font-semibold text-gray-900">{name}</p>
-                        {slug && (
-                          <p className="mt-0.5 text-xs text-gray-500">
-                            Find {name} providers near you
-                          </p>
-                        )}
-                      </div>
-                      {slug ? (
-                        <Link
-                          href={`/search?q=${encodeURIComponent(name)}`}
-                          className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-700"
-                        >
-                          Browse →
-                        </Link>
-                      ) : (
-                        <Link
-                          href={`/search?q=${encodeURIComponent(name)}`}
-                          className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-700"
-                        >
-                          Browse →
-                        </Link>
-                      )}
+                {result.map((name) => (
+                  <div
+                    key={name}
+                    className="flex items-center justify-between rounded-xl border border-gray-100 bg-gray-50 px-4 py-3"
+                  >
+                    <div>
+                      <p className="font-semibold text-gray-900">{name}</p>
+                      <p className="mt-0.5 text-xs text-gray-500">Find {name} providers near you</p>
                     </div>
-                  );
-                })}
+                    <Link
+                      href={`/search?q=${encodeURIComponent(name)}`}
+                      className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-700"
+                    >
+                      Browse →
+                    </Link>
+                  </div>
+                ))}
               </div>
 
               <div className="mt-6 flex items-center justify-between border-t border-gray-100 pt-4">

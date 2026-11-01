@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { formatPhone } from '@/utils';
 import SiteHeader from '@/components/SiteHeader';
@@ -39,49 +40,46 @@ export default async function SearchPage({ searchParams }: Props) {
   const words = q.split(/\s+/);
   const multi = words.length >= 2;
 
-  const [providers, providerTotal, cities, cityTotal, specialties] = await Promise.all([
+  // Resolve specialty matches first (cheap — ~16 rows). When the query matches a
+  // specialty name, filter providers by specialtyId instead of scanning
+  // last_name/organization_name: ILIKE prefix matches on those columns can't use an
+  // index condition, so for a term that is nobody's actual name (e.g. "Cardiology"),
+  // Postgres ends up near-full-scanning 1M+ rows hunting for the rare/zero matches
+  // before satisfying ORDER BY + LIMIT. specialtyId is indexed and gets a proper
+  // index-condition pushdown regardless of how common or rare the specialty is.
+  const specialties = await prisma.specialty.findMany({
+    where: { name: { contains: q, mode: 'insensitive' } },
+  });
+
+  const providerWhere: Prisma.ProviderWhereInput = isZip
+    ? { zipCode: { startsWith: q }, city: { state: 'CA' } }
+    : specialties.length > 0
+      ? { specialtyId: { in: specialties.map((s) => s.id) }, city: { state: 'CA' } }
+      : {
+          OR: multi
+            ? [
+                {
+                  firstName: { startsWith: words[0], mode: 'insensitive' },
+                  lastName: { startsWith: words[words.length - 1], mode: 'insensitive' },
+                },
+                { organizationName: { contains: q, mode: 'insensitive' } },
+              ]
+            : [
+                { lastName: { startsWith: q, mode: 'insensitive' } },
+                { organizationName: { startsWith: q, mode: 'insensitive' } },
+              ],
+          city: { state: 'CA' },
+        };
+
+  const [providers, providerTotal, cities, cityTotal] = await Promise.all([
     prisma.provider.findMany({
-      where: isZip
-        ? { zipCode: { startsWith: q }, city: { state: 'CA' } }
-        : {
-            OR: multi
-              ? [
-                  {
-                    firstName: { startsWith: words[0], mode: 'insensitive' },
-                    lastName: { startsWith: words[words.length - 1], mode: 'insensitive' },
-                  },
-                  { organizationName: { contains: q, mode: 'insensitive' } },
-                ]
-              : [
-                  { lastName: { startsWith: q, mode: 'insensitive' } },
-                  { organizationName: { startsWith: q, mode: 'insensitive' } },
-                ],
-            city: { state: 'CA' },
-          },
+      where: providerWhere,
       include: { specialty: true, city: true },
       orderBy: isZip ? { lastName: 'asc' } : [{ lastName: 'asc' }, { firstName: 'asc' }],
       skip: tab === 'providers' ? skip : 0,
       take: tab === 'providers' ? PAGE_SIZE : 5,
     }),
-    prisma.provider.count({
-      where: isZip
-        ? { zipCode: { startsWith: q }, city: { state: 'CA' } }
-        : {
-            OR: multi
-              ? [
-                  {
-                    firstName: { startsWith: words[0], mode: 'insensitive' },
-                    lastName: { startsWith: words[words.length - 1], mode: 'insensitive' },
-                  },
-                  { organizationName: { contains: q, mode: 'insensitive' } },
-                ]
-              : [
-                  { lastName: { startsWith: q, mode: 'insensitive' } },
-                  { organizationName: { startsWith: q, mode: 'insensitive' } },
-                ],
-            city: { state: 'CA' },
-          },
-    }),
+    prisma.provider.count({ where: providerWhere }),
     prisma.city.findMany({
       where: { state: 'CA', providerCount: { gt: 0 }, name: { contains: q, mode: 'insensitive' } },
       orderBy: { providerCount: 'desc' },
@@ -91,7 +89,6 @@ export default async function SearchPage({ searchParams }: Props) {
     prisma.city.count({
       where: { state: 'CA', providerCount: { gt: 0 }, name: { contains: q, mode: 'insensitive' } },
     }),
-    prisma.specialty.findMany({ where: { name: { contains: q, mode: 'insensitive' } } }),
   ]);
 
   const totalPages =
