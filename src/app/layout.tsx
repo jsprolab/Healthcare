@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import { Analytics } from '@vercel/analytics/next';
+import NextTopLoader from 'nextjs-toploader';
 import '@/styles/globals.css';
 import { SITE_NAME, SITE_URL } from '@/lib/seo';
 
@@ -45,6 +46,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={inter.variable}>
       <body>
+        <NextTopLoader color="#2563eb" height={3} showSpinner={false} />
+
         {/* Skip to main content — accessibility */}
         <a
           href="#main-content"
