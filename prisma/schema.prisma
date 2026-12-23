@@ -75,6 +75,9 @@ model Provider {
   gradYear          Int?     @map("grad_year")
   // Claiming — set by admin after verifying a ProviderClaim
   acceptingPatients Boolean? @map("accepting_patients")
+  // Provider's own scheduling link (Calendly, Acuity, patient portal, etc.) — set by
+  // admin after verifying a ProviderClaim; we never host booking data ourselves
+  bookingUrl        String?  @map("booking_url")
   createdAt         DateTime @default(now()) @map("created_at")
   updatedAt         DateTime @updatedAt @map("updated_at")
 
@@ -148,6 +151,7 @@ model ProviderClaim {
   claimantName      String   @map("claimant_name")
   claimantEmail     String   @map("claimant_email")
   acceptingPatients Boolean  @default(false) @map("accepting_patients")
+  bookingUrl        String?  @map("booking_url")
   message           String?  @db.Text
   status            String   @default("pending") @db.VarChar(20)
   createdAt         DateTime @default(now()) @map("created_at")

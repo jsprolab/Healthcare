@@ -21,6 +21,7 @@ import BookmarkButton from '@/components/BookmarkButton';
 import ViewTracker from '@/components/ViewTracker';
 import ReportButton from '@/components/ReportButton';
 import ClaimButton from '@/components/ClaimButton';
+import BookAppointmentButton from '@/components/BookAppointmentButton';
 
 interface Props {
   params: Promise<{ npi: string }>;
@@ -513,6 +514,9 @@ export default async function ProviderPage({ params }: Props) {
               <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
                 <h2 className="mb-4 font-semibold text-gray-900">Quick Actions</h2>
                 <div className="space-y-3">
+                  {provider.bookingUrl && (
+                    <BookAppointmentButton bookingUrl={provider.bookingUrl} />
+                  )}
                   {provider.phone && (
                     <a
                       href={`tel:${provider.phone}`}

@@ -5,7 +5,7 @@ import { prisma } from '@/lib/prisma';
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { npi, claimantName, claimantEmail, acceptingPatients, message } = body;
+    const { npi, claimantName, claimantEmail, acceptingPatients, bookingUrl, message } = body;
 
     if (!npi || !/^\d{10}$/.test(npi)) {
       return NextResponse.json({ error: 'Invalid NPI' }, { status: 400 });
@@ -15,6 +15,12 @@ export async function POST(req: NextRequest) {
     }
     if (!claimantEmail || typeof claimantEmail !== 'string' || !claimantEmail.includes('@')) {
       return NextResponse.json({ error: 'Valid email required' }, { status: 400 });
+    }
+    if (bookingUrl && (typeof bookingUrl !== 'string' || !/^https?:\/\//i.test(bookingUrl))) {
+      return NextResponse.json(
+        { error: 'Booking link must be a valid http(s) URL' },
+        { status: 400 }
+      );
     }
 
     // Check for duplicate pending claim
@@ -34,6 +40,7 @@ export async function POST(req: NextRequest) {
         claimantName: claimantName.trim(),
         claimantEmail: claimantEmail.trim().toLowerCase(),
         acceptingPatients: !!acceptingPatients,
+        bookingUrl: bookingUrl?.trim() || null,
         message: message?.trim() || null,
         status: 'pending',
       },

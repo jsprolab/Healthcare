@@ -8,6 +8,7 @@ export default function ClaimButton({ npi, providerName }: { npi: string; provid
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [accepting, setAccepting] = useState(false);
+  const [bookingUrl, setBookingUrl] = useState('');
   const [message, setMessage] = useState('');
   const [status, setStatus] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
 
@@ -23,6 +24,7 @@ export default function ClaimButton({ npi, providerName }: { npi: string; provid
           claimantName: name,
           claimantEmail: email,
           acceptingPatients: accepting,
+          bookingUrl: bookingUrl.trim() || undefined,
           message,
         }),
       });
@@ -151,6 +153,22 @@ export default function ClaimButton({ npi, providerName }: { npi: string; provid
                       I am currently accepting new patients
                     </span>
                   </label>
+                  <div>
+                    <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                      Booking link <span className="font-normal text-gray-400">(optional)</span>
+                    </label>
+                    <input
+                      type="url"
+                      value={bookingUrl}
+                      onChange={(e) => setBookingUrl(e.target.value)}
+                      placeholder="https://calendly.com/your-practice"
+                      className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                    />
+                    <p className="mt-1 text-xs text-gray-400">
+                      Already use Calendly, Acuity, or a patient portal? Add the link and we&apos;ll
+                      show a &quot;Book Appointment&quot; button on your profile.
+                    </p>
+                  </div>
                   <div>
                     <label className="mb-1.5 block text-sm font-medium text-gray-700">
                       Additional info <span className="font-normal text-gray-400">(optional)</span>
