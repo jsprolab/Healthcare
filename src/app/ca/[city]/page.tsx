@@ -21,6 +21,13 @@ interface Props {
 export const revalidate = 86400;
 export const dynamicParams = true;
 
+// Required for on-demand ISR: without this (even returning an empty array),
+// Next.js treats the route as fully dynamic and ignores `revalidate`,
+// re-running the DB query on every single request.
+export async function generateStaticParams() {
+  return [];
+}
+
 // Full class strings for Tailwind JIT
 const SPECIALTY_COLORS = [
   {

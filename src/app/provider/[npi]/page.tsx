@@ -30,6 +30,13 @@ interface Props {
 export const revalidate = 3600;
 export const dynamicParams = true;
 
+// Required for on-demand ISR: without this (even returning an empty array),
+// Next.js treats the route as fully dynamic and ignores `revalidate`,
+// re-running the DB query and NPI registry fetch on every single request.
+export async function generateStaticParams() {
+  return [];
+}
+
 async function getProvider(npi: string): Promise<ProviderWithRelations | null> {
   return prisma.provider.findUnique({
     where: { npi },
