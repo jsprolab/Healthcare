@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { track } from '@vercel/analytics';
 
 export default function ClaimButton({ npi, providerName }: { npi: string; providerName: string }) {
   const [open, setOpen] = useState(false);
@@ -28,6 +29,7 @@ export default function ClaimButton({ npi, providerName }: { npi: string; provid
       const data = await res.json();
       if (res.ok) {
         setStatus('done');
+        track('Claim Submitted');
       } else {
         alert(data.error ?? 'Something went wrong');
         setStatus('idle');

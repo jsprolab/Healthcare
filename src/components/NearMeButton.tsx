@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { track } from '@vercel/analytics';
 
 type Status = 'idle' | 'locating' | 'error';
 
@@ -10,6 +11,7 @@ export default function NearMeButton() {
   const router = useRouter();
 
   async function handleClick() {
+    track('Near Me Used');
     if (!navigator.geolocation) {
       setStatus('error');
       return;

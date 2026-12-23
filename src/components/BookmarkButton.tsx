@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { track } from '@vercel/analytics';
 
 const STORAGE_KEY = 'hn_bookmarks';
 
@@ -32,11 +33,13 @@ export default function BookmarkButton({ npi, providerName }: Props) {
 
   function toggle() {
     const current = getBookmarks();
+    const willSave = !current.includes(npi);
     const next = current.includes(npi) ? current.filter((n) => n !== npi) : [...current, npi];
     setBookmarks(next);
-    setSaved(!current.includes(npi));
+    setSaved(willSave);
     setFlash(true);
     setTimeout(() => setFlash(false), 1500);
+    track('Bookmark Toggled', { action: willSave ? 'save' : 'remove' });
   }
 
   return (

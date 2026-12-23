@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { track } from '@vercel/analytics';
 
 const KEY = 'hn_recent';
 const MAX = 8;
@@ -30,6 +31,10 @@ export default function ViewTracker({ provider }: { provider: RecentProvider }) 
       KEY,
       JSON.stringify([{ ...provider, ts: Date.now() }, ...list].slice(0, MAX))
     );
+    track('Provider Viewed', {
+      specialty: provider.specialty ?? 'unknown',
+      city: provider.city ?? 'unknown',
+    });
   }, [provider]);
 
   return null;

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { track } from '@vercel/analytics';
 
 const KEY = 'hn_compare';
 export const MAX = 3;
@@ -51,8 +52,10 @@ export default function CompareCheckbox({ item }: { item: CompareItem }) {
     const list = getCompareList();
     if (checked) {
       setCompareList(list.filter((p) => p.npi !== item.npi));
+      track('Compare Toggled', { action: 'remove', specialty: item.specialty ?? 'unknown' });
     } else if (list.length < MAX) {
       setCompareList([...list, item]);
+      track('Compare Toggled', { action: 'add', specialty: item.specialty ?? 'unknown' });
     }
   }
 

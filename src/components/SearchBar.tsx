@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { track } from '@vercel/analytics';
 
 interface ProviderHit {
   npi: string;
@@ -182,6 +183,7 @@ export default function SearchBar({ className = '' }: { className?: string }) {
                     key={p.npi}
                     href={`/provider/${p.npi}`}
                     onClick={() => {
+                      track('Search Result Clicked', { type: 'provider' });
                       setOpen(false);
                       setQuery('');
                     }}
@@ -240,6 +242,7 @@ export default function SearchBar({ className = '' }: { className?: string }) {
                     key={c.slug}
                     href={`/ca/${c.slug}`}
                     onClick={() => {
+                      track('Search Result Clicked', { type: 'city' });
                       setOpen(false);
                       setQuery('');
                     }}
@@ -283,6 +286,7 @@ export default function SearchBar({ className = '' }: { className?: string }) {
                     key={s.slug}
                     href={`/search?q=${encodeURIComponent(s.name)}`}
                     onClick={() => {
+                      track('Search Result Clicked', { type: 'specialty' });
                       setOpen(false);
                       setQuery('');
                     }}
