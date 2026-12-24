@@ -5,8 +5,36 @@ import { getCountiesByState } from '@/services/counties';
 
 export const revalidate = 86400;
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+// Google's limit is 50,000 URLs per sitemap file. Shard 0 covers the small,
+// fixed set of static/city/combo pages; every subsequent id is a page of
+// provider URLs, since there are over 1.1M of them.
+const PAGE_SIZE = 50000;
+
+export async function generateSitemaps() {
+  const providerCount = await prisma.provider.count({ where: { state: 'CA' } });
+  const providerShardCount = Math.ceil(providerCount / PAGE_SIZE);
+  return Array.from({ length: providerShardCount + 1 }, (_, id) => ({ id }));
+}
+
+export default async function sitemap({ id }: { id: number }): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
+
+  if (id > 0) {
+    const providers = await prisma.provider.findMany({
+      where: { state: 'CA' },
+      select: { npi: true, updatedAt: true },
+      orderBy: { npi: 'asc' },
+      skip: (id - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+    });
+
+    return providers.map((p) => ({
+      url: absoluteUrl(`/provider/${p.npi}`),
+      lastModified: p.updatedAt,
+      changeFrequency: 'monthly' as const,
+      priority: 0.5,
+    }));
+  }
 
   const [cities, specialties, counties] = await Promise.all([
     prisma.city.findMany({
