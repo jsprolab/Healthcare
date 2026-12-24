@@ -1,9 +1,15 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
+import { checkBotId } from 'botid/server';
 import { prisma } from '@/lib/prisma';
 
 export async function POST(req: NextRequest) {
   try {
+    const { isBot } = await checkBotId();
+    if (isBot) {
+      return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+    }
+
     const body = await req.json();
     const { npi, field, message, email } = body;
 

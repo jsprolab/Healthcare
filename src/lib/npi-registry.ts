@@ -45,6 +45,7 @@ export async function fetchNpiRegistry(npi: string): Promise<NpiResult | null> {
   try {
     const res = await fetch(`https://npiregistry.cms.hhs.gov/api/?number=${npi}&version=2.1`, {
       next: { revalidate: 86400 },
+      signal: AbortSignal.timeout(3000),
     });
     if (!res.ok) return null;
     const json = await res.json();
