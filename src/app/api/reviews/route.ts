@@ -1,5 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { checkBotId } from 'botid/server';
 import { prisma } from '@/lib/prisma';
 
@@ -42,6 +43,11 @@ export async function POST(req: NextRequest) {
         comment: comment.trim(),
       },
     });
+
+    // The provider page is ISR-cached (revalidate: 3600) — without this, a
+    // new review wouldn't show to anyone, including the reviewer, until the
+    // cache naturally expires up to an hour later.
+    revalidatePath(`/provider/${npi}`);
 
     return NextResponse.json({ ok: true, review });
   } catch {
