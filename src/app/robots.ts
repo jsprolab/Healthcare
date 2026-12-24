@@ -1,7 +1,17 @@
 import type { MetadataRoute } from 'next';
 import { SITE_URL } from '@/lib/seo';
+import { getSitemapShardCount } from '@/lib/sitemap-shards';
 
-export default function robots(): MetadataRoute.Robots {
+export const revalidate = 86400;
+
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  const shardCount = await getSitemapShardCount();
+
+  // generateSitemaps() serves each shard at /sitemap/{id}.xml rather than a
+  // single /sitemap.xml — the sitemaps.org spec supports listing multiple
+  // Sitemap: entries in robots.txt, which search engines fully support.
+  const sitemaps = Array.from({ length: shardCount }, (_, id) => `${SITE_URL}/sitemap/${id}.xml`);
+
   return {
     rules: [
       {
@@ -10,7 +20,7 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ['/api/', '/_next/'],
       },
     ],
-    sitemap: `${SITE_URL}/sitemap.xml`,
+    sitemap: sitemaps,
     host: SITE_URL,
   };
 }

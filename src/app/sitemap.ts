@@ -2,27 +2,26 @@ import type { MetadataRoute } from 'next';
 import { prisma } from '@/lib/prisma';
 import { absoluteUrl } from '@/lib/seo';
 import { getCountiesByState } from '@/services/counties';
+import { SITEMAP_PAGE_SIZE as PAGE_SIZE, getSitemapShardCount } from '@/lib/sitemap-shards';
 
 export const revalidate = 86400;
 
-// Google's limit is 50,000 URLs per sitemap file. Shard 0 covers the small,
-// fixed set of static/city/combo pages; every subsequent id is a page of
-// provider URLs, since there are over 1.1M of them.
-const PAGE_SIZE = 50000;
-
 export async function generateSitemaps() {
-  const providerCount = await prisma.provider.count({ where: { state: 'CA' } });
-  const providerShardCount = Math.ceil(providerCount / PAGE_SIZE);
-  return Array.from({ length: providerShardCount + 1 }, (_, id) => ({ id }));
+  const shardCount = await getSitemapShardCount();
+  return Array.from({ length: shardCount }, (_, id) => ({ id }));
 }
 
 export default async function sitemap({ id }: { id: number }): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
 
   if (id > 0) {
+    // Select only the indexed `npi` column so Postgres can satisfy the
+    // offset with an index-only scan — pulling `updatedAt` too forces a
+    // heap fetch on every skipped row, which made higher shards (large
+    // offsets) slow enough to blow the build's 60s-per-page timeout.
     const providers = await prisma.provider.findMany({
       where: { state: 'CA' },
-      select: { npi: true, updatedAt: true },
+      select: { npi: true },
       orderBy: { npi: 'asc' },
       skip: (id - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
@@ -30,7 +29,7 @@ export default async function sitemap({ id }: { id: number }): Promise<MetadataR
 
     return providers.map((p) => ({
       url: absoluteUrl(`/provider/${p.npi}`),
-      lastModified: p.updatedAt,
+      lastModified: now,
       changeFrequency: 'monthly' as const,
       priority: 0.5,
     }));
