@@ -22,6 +22,8 @@ import ViewTracker from '@/components/ViewTracker';
 import ReportButton from '@/components/ReportButton';
 import ClaimButton from '@/components/ClaimButton';
 import BookAppointmentButton from '@/components/BookAppointmentButton';
+import ReviewForm from '@/components/ReviewForm';
+import StarRating from '@/components/StarRating';
 
 interface Props {
   params: Promise<{ npi: string }>;
@@ -92,8 +94,15 @@ function DetailRow({
 export default async function ProviderPage({ params }: Props) {
   const { npi } = await params;
 
-  const [provider, npiData] = await Promise.all([getProvider(npi), fetchNpiRegistry(npi)]);
+  const [provider, npiData, reviews] = await Promise.all([
+    getProvider(npi),
+    fetchNpiRegistry(npi),
+    prisma.providerReview.findMany({ where: { npi }, orderBy: { createdAt: 'desc' } }),
+  ]);
   if (!provider) notFound();
+
+  const averageRating =
+    reviews.length > 0 ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length : 0;
 
   const isOrg = !!provider.organizationName;
   const displayName = isOrg
@@ -461,6 +470,57 @@ export default async function ProviderPage({ params }: Props) {
                     </div>
                   )}
                 </div>
+              </section>
+
+              {/* Patient Reviews */}
+              <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+                <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
+                  <div>
+                    <h2 className="font-semibold text-gray-900">Patient Reviews</h2>
+                    {reviews.length > 0 ? (
+                      <div className="mt-1 flex items-center gap-2">
+                        <StarRating rating={averageRating} />
+                        <span className="text-sm text-gray-500">
+                          {averageRating.toFixed(1)} out of 5 · {reviews.length} review
+                          {reviews.length !== 1 ? 's' : ''}
+                        </span>
+                      </div>
+                    ) : (
+                      <p className="mt-1 text-sm text-gray-400">No reviews yet</p>
+                    )}
+                  </div>
+                  <ReviewForm npi={npi} />
+                </div>
+                {reviews.length > 0 ? (
+                  <div className="divide-y divide-gray-50 px-6">
+                    {reviews.map((r) => (
+                      <div key={r.id} className="py-4">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-semibold text-gray-900">
+                            {r.reviewerName}
+                          </span>
+                          <span className="text-xs text-gray-400">
+                            {r.createdAt.toLocaleDateString('en-US', {
+                              year: 'numeric',
+                              month: 'short',
+                              day: 'numeric',
+                            })}
+                          </span>
+                        </div>
+                        <div className="mt-1">
+                          <StarRating rating={r.rating} />
+                        </div>
+                        <p className="mt-2 text-sm text-gray-600">{r.comment}</p>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="px-6 py-6">
+                    <p className="text-sm text-gray-400">
+                      Be the first to share your experience with this provider.
+                    </p>
+                  </div>
+                )}
               </section>
 
               {/* Additional practice locations */}

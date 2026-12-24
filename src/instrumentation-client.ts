@@ -7,5 +7,6 @@ initBotId({
   protect: [
     { path: '/api/claim', method: 'POST' },
     { path: '/api/report', method: 'POST' },
+    { path: '/api/reviews', method: 'POST' },
   ],
 });

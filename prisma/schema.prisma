@@ -143,6 +143,21 @@ model DataReport {
   @@map("data_reports")
 }
 
+// ─── ProviderReview ───────────────────────────────────────────────────────────
+
+model ProviderReview {
+  id           String   @id @default(cuid())
+  npi          String   @db.VarChar(10)
+  reviewerName String   @map("reviewer_name")
+  rating       Int      @db.SmallInt
+  comment      String   @db.Text
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  // Provider page: fetch reviews for an NPI, newest first
+  @@index([npi])
+  @@map("provider_reviews")
+}
+
 // ─── ProviderClaim ────────────────────────────────────────────────────────────
 
 model ProviderClaim {
