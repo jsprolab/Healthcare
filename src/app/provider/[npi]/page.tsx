@@ -22,8 +22,11 @@ import ViewTracker from '@/components/ViewTracker';
 import ReportButton from '@/components/ReportButton';
 import ClaimButton from '@/components/ClaimButton';
 import BookAppointmentButton from '@/components/BookAppointmentButton';
-import ReviewForm from '@/components/ReviewForm';
-import StarRating from '@/components/StarRating';
+// Reviews temporarily disabled until CAPTCHA protection is deployed — see
+// the commented-out section below. Re-enable by uncommenting these two
+// imports and the two commented blocks further down.
+// import ReviewForm from '@/components/ReviewForm';
+// import StarRating from '@/components/StarRating';
 
 interface Props {
   params: Promise<{ npi: string }>;
@@ -94,15 +97,16 @@ function DetailRow({
 export default async function ProviderPage({ params }: Props) {
   const { npi } = await params;
 
-  const [provider, npiData, reviews] = await Promise.all([
-    getProvider(npi),
-    fetchNpiRegistry(npi),
-    prisma.providerReview.findMany({ where: { npi }, orderBy: { createdAt: 'desc' } }),
-  ]);
+  const [provider, npiData] = await Promise.all([getProvider(npi), fetchNpiRegistry(npi)]);
+  // const [provider, npiData, reviews] = await Promise.all([
+  //   getProvider(npi),
+  //   fetchNpiRegistry(npi),
+  //   prisma.providerReview.findMany({ where: { npi }, orderBy: { createdAt: 'desc' } }),
+  // ]);
   if (!provider) notFound();
 
-  const averageRating =
-    reviews.length > 0 ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length : 0;
+  // const averageRating =
+  //   reviews.length > 0 ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length : 0;
 
   const isOrg = !!provider.organizationName;
   const displayName = isOrg
@@ -472,7 +476,9 @@ export default async function ProviderPage({ params }: Props) {
                 </div>
               </section>
 
-              {/* Patient Reviews */}
+              {/* Patient Reviews — temporarily disabled until CAPTCHA protection is
+              deployed. Re-enable by uncommenting this block and the imports/query
+              above.
               <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
                 <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
                   <div>
@@ -522,6 +528,7 @@ export default async function ProviderPage({ params }: Props) {
                   </div>
                 )}
               </section>
+              */}
 
               {/* Additional practice locations */}
               {practiceLocations.length > 0 && (
