@@ -62,7 +62,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <div
           role="contentinfo"
           aria-label="Medical disclaimer"
-          className="border-t border-gray-100 bg-gray-50 px-6 py-4"
+          className="border-t border-gray-100 bg-gray-50 px-6 py-4 print:hidden"
         >
           <p className="mx-auto max-w-6xl text-center text-xs leading-relaxed text-gray-400">
             <strong className="font-semibold text-gray-500">Medical Disclaimer:</strong> This

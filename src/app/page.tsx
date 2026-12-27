@@ -152,6 +152,28 @@ export default async function HomePage() {
           </div>
         </section>
 
+        {/* Lost job coverage callout */}
+        <section className="bg-white py-8">
+          <div className="mx-auto max-w-6xl px-6">
+            <Link
+              href="/ca/lost-job"
+              className="group flex flex-col items-start justify-between gap-4 rounded-2xl border border-rose-100 bg-rose-50 p-6 transition-colors hover:border-rose-200 sm:flex-row sm:items-center"
+            >
+              <div>
+                <h2 className="text-lg font-bold text-gray-900">
+                  Lost your job? Find health coverage.
+                </h2>
+                <p className="mt-1 text-sm text-gray-600">
+                  Free, private tool — answer four questions to see what you may qualify for.
+                </p>
+              </div>
+              <span className="flex-shrink-0 rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors group-hover:bg-rose-700">
+                Get started →
+              </span>
+            </Link>
+          </div>
+        </section>
+
         {/* Specialties — interactive client component */}
         <section id="specialties" className="bg-gray-50 py-16">
           <div className="mx-auto max-w-6xl px-6">

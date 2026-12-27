@@ -65,6 +65,19 @@ export default function SiteHeader() {
             Specialties
           </Link>
           <Link
+            href="/ca/lost-job"
+            className="hidden items-center gap-1 text-sm font-medium text-rose-600 transition-colors hover:text-rose-800 sm:flex"
+          >
+            <svg viewBox="0 0 20 20" fill="currentColor" className="h-3.5 w-3.5">
+              <path
+                fillRule="evenodd"
+                d="M10 1a6 6 0 0 0-6 6v2.586l-.707.707A1 1 0 0 0 4 12h12a1 1 0 0 0 .707-1.707L16 9.586V7a6 6 0 0 0-6-6Zm0 16a2 2 0 0 1-1.995-1.85L8 15h4a2 2 0 0 1-2 2Z"
+                clipRule="evenodd"
+              />
+            </svg>
+            Lost your Job?
+          </Link>
+          <Link
             href="/find"
             className="hidden items-center gap-1 text-sm font-medium text-brand-600 transition-colors hover:text-brand-800 sm:flex"
           >
