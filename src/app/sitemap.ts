@@ -3,8 +3,17 @@ import { prisma } from '@/lib/prisma';
 import { absoluteUrl } from '@/lib/seo';
 import { getCountiesByState } from '@/services/counties';
 import { SITEMAP_PAGE_SIZE as PAGE_SIZE, getSitemapShardCount } from '@/lib/sitemap-shards';
+import { createConcurrencyLimiter } from '@/lib/concurrency-limit';
 
 export const revalidate = 86400;
+
+// Next.js builds every shard returned by generateSitemaps() concurrently.
+// Without a cap, ~24 simultaneous 50k-row queries exhausted the DB
+// connection pool badly enough to starve the live site's own traffic
+// (confirmed: /ca started 500ing with pool-timeout errors during a build).
+// This limits how many shard queries run at once, independent of how many
+// Next schedules in parallel.
+const limitShardQuery = createConcurrencyLimiter(2);
 
 export async function generateSitemaps() {
   const shardCount = await getSitemapShardCount();
@@ -19,13 +28,15 @@ export default async function sitemap({ id }: { id: number }): Promise<MetadataR
     // offset with an index-only scan — pulling `updatedAt` too forces a
     // heap fetch on every skipped row, which made higher shards (large
     // offsets) slow enough to blow the build's 60s-per-page timeout.
-    const providers = await prisma.provider.findMany({
-      where: { state: 'CA' },
-      select: { npi: true },
-      orderBy: { npi: 'asc' },
-      skip: (id - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
-    });
+    const providers = await limitShardQuery(() =>
+      prisma.provider.findMany({
+        where: { state: 'CA' },
+        select: { npi: true },
+        orderBy: { npi: 'asc' },
+        skip: (id - 1) * PAGE_SIZE,
+        take: PAGE_SIZE,
+      })
+    );
 
     return providers.map((p) => ({
       url: absoluteUrl(`/provider/${p.npi}`),
